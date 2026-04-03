@@ -20,7 +20,7 @@ export const MovieProvider = ({ children }) => {
             const data = await res.json()
             const processedData = data.map(movie => ({
                 ...movie,
-                tier: movie.tier || "UnRanked"
+                tier: "UnRanked"
             }))
             setMovies(processedData)
         } catch (error) {
@@ -55,26 +55,21 @@ export const MovieProvider = ({ children }) => {
         }
     }
 
-    const updateMovie = async (Id, updatedFields) => {
-        try {
-            const payload = {
-                ...updatedFields,
-                updated_at: new Date().toISOString()
-            };
-            const response = await fetch(`${API_URL}/${Id}`,
-                {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                }
-            )
-            const updatedMovie = await response.json();
-            setMovies((prev) => prev.map((m) => (m.Id === Id ? updatedMovie : m)))
-        } catch (error) {
-            console.log(error);
-        }
+    const updateMovie = async (id, updatedFields) => {
+        const existingMovie = movies.find((m) => m.id === id);
+        if (!existingMovie) return;
+
+        const payload = {
+            ...existingMovie,
+            ...updatedFields,
+            updated_at: new Date().toISOString()
+        };
+
+        setMovies((prev) => prev.map((m) => (m.id === id ? payload : m)));
+    }
+
+    const resetAllTiers = () => {
+        setMovies((prev) => prev.map((m) => ({ ...m, tier: 'UnRanked' })));
     }
 
 
@@ -83,14 +78,14 @@ export const MovieProvider = ({ children }) => {
             await fetch(`${API_URL}/${Id}`, {
                 method: 'DELETE',
             });
-            setMovies((prev) => prev.filter((m) => m.Id !== Id))
+            setMovies((prev) => prev.filter((m) => m.id !== Id))
         } catch (error) {
             console.log(error);
         }
     }
 
     return (
-        <MovieContext.Provider value={{ movies, loading, error, addMovie, updateMovie, deleteMovie }}>
+        <MovieContext.Provider value={{ movies, loading, error, addMovie, updateMovie, deleteMovie, resetAllTiers }}>
             {children}
         </MovieContext.Provider>
     )
